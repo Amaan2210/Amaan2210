@@ -1,0 +1,44 @@
+name: Redraw the night sky
+
+# Redraws every profile image from the latest contribution calendar
+# and publishes them to the `output` branch, which the README links to.
+on:
+  schedule:
+    - cron: "17 0 * * *" # daily, 05:47 IST
+  push:
+    branches: [main]
+    paths: ["profile/**", ".github/workflows/night-sky.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: night-sky
+  cancel-in-progress: true
+
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Draw the images
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_USERNAME: ${{ github.repository_owner }}
+          OUT_DIR: out
+        run: node profile/generate.mjs
+
+      - name: Publish to the output branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: output
+          publish_dir: out
+          force_orphan: true
+          commit_message: "Redraw the night sky"
